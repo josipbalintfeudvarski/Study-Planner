@@ -1,0 +1,78 @@
+﻿@page "/Subjects"
+@rendermode InteractiveServer
+
+@using Study_planner.Models
+@using Study_planner.Services
+@inject SubjectService SubjectService
+
+<h1>Subjects</h1>
+
+<div class="mb-3">
+    <input @bind="newName" placeholder="Subject name" />
+    <button class="btn btn-primary" @onclick="AddSubject">Add</button>
+</div>
+
+@if (subjects is null)
+{
+    <p>Loading...</p>
+}
+else if (subjects.Count == 0)
+{
+    <p>No subjects.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in subjects)
+            {
+                <tr>
+                    <td>@s.Name</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => DeleteSubject(s.Id)">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Subject>? subjects;
+    private string newName = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        subjects = (await SubjectService.GetAllAsync()).ToList();
+        subjects.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task AddSubject()
+    {
+        if (string.IsNullOrWhiteSpace(newName)) return;
+
+        await SubjectService.AddAsync(new Subject
+        {
+            Name = newName.Trim()
+        });
+
+        subjects = (await SubjectService.GetAllAsync()).ToList();
+        subjects.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task DeleteSubject(Guid id)
+    {
+        await SubjectService.DeleteAsync(id);
+        subjects = (await SubjectService.GetAllAsync()).ToList();
+        subjects.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+    }
+}
